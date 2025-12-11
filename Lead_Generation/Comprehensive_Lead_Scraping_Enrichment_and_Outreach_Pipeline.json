@@ -1,0 +1,1299 @@
+{
+  "id": "lead-scraping-enrichment-pipeline",
+  "meta": {
+    "instanceId": "comprehensive-lead-pipeline-v1",
+    "templateCredsSetupCompleted": false
+  },
+  "name": "Comprehensive Lead Scraping, Enrichment & Outreach Pipeline",
+  "tags": [
+    {
+      "name": "Lead Generation",
+      "createdAt": "2025-12-11T00:00:00.000Z",
+      "updatedAt": "2025-12-11T00:00:00.000Z"
+    },
+    {
+      "name": "Apollo",
+      "createdAt": "2025-12-11T00:00:00.000Z",
+      "updatedAt": "2025-12-11T00:00:00.000Z"
+    },
+    {
+      "name": "Enrichment",
+      "createdAt": "2025-12-11T00:00:00.000Z",
+      "updatedAt": "2025-12-11T00:00:00.000Z"
+    },
+    {
+      "name": "Outreach",
+      "createdAt": "2025-12-11T00:00:00.000Z",
+      "updatedAt": "2025-12-11T00:00:00.000Z"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "sticky-intro",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [0, -200],
+      "parameters": {
+        "color": 4,
+        "width": 600,
+        "height": 300,
+        "content": "## 🚀 Comprehensive Lead Scraping & Outreach Pipeline\n\n**Workflow Steps:**\n1. ⚡ Apollo.io Lead Scraping (Region, Industry, Job Title)\n2. 📊 Save to Google Sheets\n3. 🔍 Lead Enrichment (LinkedIn, Perplexity, Google)\n4. 🌐 Homepage Verification & Scraping\n5. 🎨 OnePage.io Landing Page Creation\n6. ✉️ Hyper-Personalized Email Generation\n7. 📧 Gmail Draft Creation\n\n**Required API Keys:**\n- Apollo.io API Key\n- Google Sheets OAuth\n- RapidAPI Key (LinkedIn)\n- Perplexity API Key\n- SerpAPI Key\n- OnePage.io API Key\n- Gmail OAuth"
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "sticky-config",
+      "name": "Configuration",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [0, 140],
+      "parameters": {
+        "color": 6,
+        "width": 400,
+        "height": 200,
+        "content": "## ⚙️ Configuration\n\n**Before Running:**\n1. Set your target Region, Industry & Job Titles in the Form\n2. Configure your Google Sheets Document ID\n3. Add all required API credentials\n4. Customize your email template and value proposition"
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "form-trigger",
+      "name": "Lead Search Parameters",
+      "type": "n8n-nodes-base.formTrigger",
+      "position": [220, 400],
+      "webhookId": "lead-search-form-trigger",
+      "parameters": {
+        "options": {
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Lead search initiated! Check your Google Sheet for results."
+            }
+          }
+        },
+        "formTitle": "Lead Search Configuration",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Region/Location",
+              "placeholder": "e.g. Germany, DACH, Europe",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Industry",
+              "placeholder": "e.g. Software, Real Estate, Healthcare",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Job Titles (comma separated)",
+              "placeholder": "e.g. CEO, Founder, Managing Director, Geschäftsführer",
+              "requiredField": true
+            },
+            {
+              "fieldType": "number",
+              "fieldLabel": "Number of Leads",
+              "placeholder": "e.g. 50",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Your Value Proposition",
+              "fieldType": "textarea",
+              "placeholder": "Describe what you offer and why leads should be interested...",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Your Name",
+              "placeholder": "Your full name for email signature",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Your Company",
+              "placeholder": "Your company name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Calendar Link",
+              "placeholder": "e.g. https://calendly.com/yourname",
+              "requiredField": true
+            }
+          ]
+        },
+        "formDescription": "Configure your lead search parameters for Apollo.io"
+      },
+      "typeVersion": 2.2
+    },
+    {
+      "id": "set-search-params",
+      "name": "Prepare Search Parameters",
+      "type": "n8n-nodes-base.set",
+      "position": [460, 400],
+      "parameters": {
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "region",
+              "name": "region",
+              "type": "string",
+              "value": "={{ $json['Region/Location'] }}"
+            },
+            {
+              "id": "industry",
+              "name": "industry",
+              "type": "string",
+              "value": "={{ $json['Industry'] }}"
+            },
+            {
+              "id": "jobTitles",
+              "name": "jobTitles",
+              "type": "string",
+              "value": "={{ $json['Job Titles (comma separated)'] }}"
+            },
+            {
+              "id": "numLeads",
+              "name": "numLeads",
+              "type": "number",
+              "value": "={{ $json['Number of Leads'] }}"
+            },
+            {
+              "id": "valueProposition",
+              "name": "valueProposition",
+              "type": "string",
+              "value": "={{ $json['Your Value Proposition'] }}"
+            },
+            {
+              "id": "senderName",
+              "name": "senderName",
+              "type": "string",
+              "value": "={{ $json['Your Name'] }}"
+            },
+            {
+              "id": "senderCompany",
+              "name": "senderCompany",
+              "type": "string",
+              "value": "={{ $json['Your Company'] }}"
+            },
+            {
+              "id": "calendarLink",
+              "name": "calendarLink",
+              "type": "string",
+              "value": "={{ $json['Calendar Link'] }}"
+            }
+          ]
+        }
+      },
+      "typeVersion": 3.4
+    },
+    {
+      "id": "apollo-people-search",
+      "name": "Apollo People Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [700, 400],
+      "parameters": {
+        "url": "https://api.apollo.io/v1/mixed_people/search",
+        "method": "POST",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"person_locations\": [\"{{ $json.region }}\"],\n  \"person_titles\": {{ JSON.stringify($json.jobTitles.split(',').map(t => t.trim())) }},\n  \"organization_industry_tag_ids\": [],\n  \"q_organization_keyword_tags\": [\"{{ $json.industry }}\"],\n  \"page\": 1,\n  \"per_page\": {{ $json.numLeads }}\n}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "apollo-api-key",
+          "name": "Apollo API Key"
+        }
+      },
+      "typeVersion": 4.2,
+      "notes": "Apollo.io API - People Search by Region, Industry, Job Title"
+    },
+    {
+      "id": "extract-people",
+      "name": "Extract People Array",
+      "type": "n8n-nodes-base.code",
+      "position": [940, 400],
+      "parameters": {
+        "jsCode": "// Extract people from Apollo response\nconst people = $input.first().json.people || [];\n\nreturn people.map(person => ({\n  json: {\n    // Basic Info\n    id: person.id,\n    firstName: person.first_name,\n    lastName: person.last_name,\n    fullName: `${person.first_name} ${person.last_name}`,\n    email: person.email,\n    \n    // Job Info\n    jobTitle: person.title,\n    company: person.organization?.name || '',\n    companyWebsite: person.organization?.website_url || '',\n    companyDomain: person.organization?.primary_domain || '',\n    industry: person.organization?.industry || '',\n    \n    // Location\n    city: person.city,\n    state: person.state,\n    country: person.country,\n    \n    // Social\n    linkedinUrl: person.linkedin_url || '',\n    \n    // Company Details\n    companySize: person.organization?.estimated_num_employees || '',\n    companyLinkedin: person.organization?.linkedin_url || '',\n    companyDescription: person.organization?.short_description || '',\n    \n    // Context from form\n    valueProposition: $('Prepare Search Parameters').item.json.valueProposition,\n    senderName: $('Prepare Search Parameters').item.json.senderName,\n    senderCompany: $('Prepare Search Parameters').item.json.senderCompany,\n    calendarLink: $('Prepare Search Parameters').item.json.calendarLink,\n    \n    // Enrichment placeholders\n    linkedinSummary: '',\n    linkedinPosts: '',\n    perplexityResearch: '',\n    googleSearchResults: '',\n    homepageExists: false,\n    homepageContent: '',\n    onePageUrl: '',\n    emailDraft: ''\n  }\n}));"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "save-initial-leads",
+      "name": "Save Initial Leads to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [1180, 400],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "columns": {
+          "value": {
+            "ID": "={{ $json.id }}",
+            "Full Name": "={{ $json.fullName }}",
+            "Email": "={{ $json.email }}",
+            "Job Title": "={{ $json.jobTitle }}",
+            "Company": "={{ $json.company }}",
+            "Company Website": "={{ $json.companyWebsite }}",
+            "Industry": "={{ $json.industry }}",
+            "City": "={{ $json.city }}",
+            "Country": "={{ $json.country }}",
+            "LinkedIn URL": "={{ $json.linkedinUrl }}",
+            "Company Size": "={{ $json.companySize }}",
+            "Status": "New",
+            "LinkedIn Summary": "",
+            "Perplexity Research": "",
+            "Google Research": "",
+            "Homepage Exists": "",
+            "Homepage Content": "",
+            "OnePage URL": "",
+            "Email Draft Created": "false"
+          },
+          "schema": [
+            {"id": "ID", "type": "string", "displayName": "ID", "defaultMatch": true},
+            {"id": "Full Name", "type": "string", "displayName": "Full Name"},
+            {"id": "Email", "type": "string", "displayName": "Email"},
+            {"id": "Job Title", "type": "string", "displayName": "Job Title"},
+            {"id": "Company", "type": "string", "displayName": "Company"},
+            {"id": "Company Website", "type": "string", "displayName": "Company Website"},
+            {"id": "Industry", "type": "string", "displayName": "Industry"},
+            {"id": "City", "type": "string", "displayName": "City"},
+            {"id": "Country", "type": "string", "displayName": "Country"},
+            {"id": "LinkedIn URL", "type": "string", "displayName": "LinkedIn URL"},
+            {"id": "Company Size", "type": "string", "displayName": "Company Size"},
+            {"id": "Status", "type": "string", "displayName": "Status"},
+            {"id": "LinkedIn Summary", "type": "string", "displayName": "LinkedIn Summary"},
+            {"id": "Perplexity Research", "type": "string", "displayName": "Perplexity Research"},
+            {"id": "Google Research", "type": "string", "displayName": "Google Research"},
+            {"id": "Homepage Exists", "type": "string", "displayName": "Homepage Exists"},
+            {"id": "Homepage Content", "type": "string", "displayName": "Homepage Content"},
+            {"id": "OnePage URL", "type": "string", "displayName": "OnePage URL"},
+            {"id": "Email Draft Created", "type": "string", "displayName": "Email Draft Created"}
+          ],
+          "mappingMode": "defineBelow",
+          "matchingColumns": ["ID"]
+        },
+        "options": {},
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gid=0",
+          "cachedResultName": "Leads"
+        },
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "cachedResultName": "Lead Pipeline"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "google-sheets-oauth",
+          "name": "Google Sheets Account"
+        }
+      },
+      "typeVersion": 4.6
+    },
+    {
+      "id": "loop-over-leads",
+      "name": "Loop Over Leads",
+      "type": "n8n-nodes-base.splitInBatches",
+      "position": [1420, 400],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "typeVersion": 3
+    },
+    {
+      "id": "check-linkedin-exists",
+      "name": "Check LinkedIn URL Exists",
+      "type": "n8n-nodes-base.if",
+      "position": [1660, 400],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "version": 2,
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "linkedin-check",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              },
+              "leftValue": "={{ $json.linkedinUrl }}",
+              "rightValue": ""
+            }
+          ]
+        }
+      },
+      "typeVersion": 2.2
+    },
+    {
+      "id": "linkedin-profile-scraper",
+      "name": "LinkedIn Profile Data",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [1900, 300],
+      "parameters": {
+        "url": "=https://li-data-scraper.p.rapidapi.com/get-profile-data-by-url?url={{ encodeURIComponent($json.linkedinUrl) }}",
+        "method": "GET",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-rapidapi-host",
+              "value": "li-data-scraper.p.rapidapi.com"
+            },
+            {
+              "name": "x-rapidapi-key",
+              "value": "YOUR_RAPIDAPI_KEY"
+            }
+          ]
+        }
+      },
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "notes": "RapidAPI LinkedIn Data Scraper - Get profile summary, experience, etc."
+    },
+    {
+      "id": "extract-linkedin-handle",
+      "name": "Extract LinkedIn Handle",
+      "type": "n8n-nodes-base.code",
+      "position": [2140, 300],
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst linkedinUrl = $('Check LinkedIn URL Exists').item.json.linkedinUrl;\n\n// Extract handle from LinkedIn URL\nlet handle = linkedinUrl;\nconst prefixes = [\n  'https://www.linkedin.com/in/',\n  'http://www.linkedin.com/in/',\n  'https://linkedin.com/in/',\n  'http://linkedin.com/in/',\n  'www.linkedin.com/in/',\n  'linkedin.com/in/'\n];\n\nfor (const prefix of prefixes) {\n  if (handle.startsWith(prefix)) {\n    handle = handle.slice(prefix.length);\n    break;\n  }\n}\n\n// Remove trailing slash\nhandle = handle.replace(/\\/$/, '');\n\nreturn [{\n  json: {\n    ...$('Check LinkedIn URL Exists').item.json,\n    linkedinHandle: handle,\n    linkedinSummary: item.summary || item.headline || '',\n    linkedinHeadline: item.headline || '',\n    linkedinExperience: item.position ? JSON.stringify(item.position.slice(0, 3)) : '',\n    linkedinEducation: item.education ? JSON.stringify(item.education.slice(0, 2)) : '',\n    linkedinSkills: item.skills ? item.skills.slice(0, 10).join(', ') : ''\n  }\n}];"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "linkedin-posts-scraper",
+      "name": "LinkedIn Recent Posts",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [2380, 300],
+      "parameters": {
+        "url": "https://li-data-scraper.p.rapidapi.com/get-profile-posts",
+        "method": "GET",
+        "options": {},
+        "sendQuery": true,
+        "sendHeaders": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "username",
+              "value": "={{ $json.linkedinHandle }}"
+            }
+          ]
+        },
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-rapidapi-host",
+              "value": "li-data-scraper.p.rapidapi.com"
+            },
+            {
+              "name": "x-rapidapi-key",
+              "value": "YOUR_RAPIDAPI_KEY"
+            }
+          ]
+        }
+      },
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "extract-linkedin-posts",
+      "name": "Extract Recent Posts",
+      "type": "n8n-nodes-base.code",
+      "position": [2620, 300],
+      "parameters": {
+        "jsCode": "const posts = $input.first().json.data || [];\nconst previousData = $('Extract LinkedIn Handle').item.json;\n\n// Get last 3 posts\nconst recentPosts = posts.slice(0, 3).map(p => p.text || '').filter(t => t);\n\nreturn [{\n  json: {\n    ...previousData,\n    linkedinPosts: recentPosts.join('\\n---\\n').substring(0, 2000)\n  }\n}];"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "merge-linkedin-data",
+      "name": "Merge LinkedIn Data",
+      "type": "n8n-nodes-base.merge",
+      "position": [2860, 400],
+      "parameters": {
+        "mode": "combine",
+        "mergeByFields": {
+          "values": [
+            {
+              "field1": "id",
+              "field2": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "typeVersion": 3.1
+    },
+    {
+      "id": "perplexity-research",
+      "name": "Perplexity AI Research",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [3100, 400],
+      "parameters": {
+        "url": "https://api.perplexity.ai/chat/completions",
+        "method": "POST",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama-3.1-sonar-small-128k-online\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are a business research assistant. Provide concise, factual information about companies and business professionals. Focus on recent news, company developments, and professional achievements.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Research this person and their company for B2B outreach:\\n\\nName: {{ $json.fullName }}\\nJob Title: {{ $json.jobTitle }}\\nCompany: {{ $json.company }}\\nIndustry: {{ $json.industry }}\\n\\nProvide:\\n1. Recent company news or developments\\n2. Company's main products/services\\n3. Potential pain points or challenges in their industry\\n4. Any recent achievements or press mentions\\n\\nKeep response under 500 words.\"\n    }\n  ],\n  \"max_tokens\": 600\n}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_PERPLEXITY_API_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
+      },
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "notes": "Perplexity AI for real-time business research"
+    },
+    {
+      "id": "extract-perplexity",
+      "name": "Extract Perplexity Research",
+      "type": "n8n-nodes-base.code",
+      "position": [3340, 400],
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst previousData = $('Merge LinkedIn Data').item.json;\n\nconst research = response.choices?.[0]?.message?.content || 'No research available';\n\nreturn [{\n  json: {\n    ...previousData,\n    perplexityResearch: research.substring(0, 3000)\n  }\n}];"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "google-search-serp",
+      "name": "Google Search via SerpAPI",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [3580, 400],
+      "parameters": {
+        "url": "https://serpapi.com/search.json",
+        "method": "GET",
+        "options": {},
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "=\"{{ $json.fullName }}\" \"{{ $json.company }}\" OR \"{{ $json.company }}\" news"
+            },
+            {
+              "name": "api_key",
+              "value": "YOUR_SERPAPI_KEY"
+            },
+            {
+              "name": "num",
+              "value": "5"
+            }
+          ]
+        }
+      },
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "notes": "Google Search for additional context"
+    },
+    {
+      "id": "extract-google-results",
+      "name": "Extract Google Results",
+      "type": "n8n-nodes-base.code",
+      "position": [3820, 400],
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst previousData = $('Extract Perplexity Research').item.json;\n\nconst organicResults = response.organic_results || [];\nconst searchSummary = organicResults.slice(0, 3).map(r => \n  `- ${r.title}: ${r.snippet || ''}`\n).join('\\n');\n\nreturn [{\n  json: {\n    ...previousData,\n    googleSearchResults: searchSummary.substring(0, 1500)\n  }\n}];"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "check-homepage-exists",
+      "name": "Check Homepage Exists",
+      "type": "n8n-nodes-base.if",
+      "position": [4060, 400],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "version": 2,
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "website-check",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              },
+              "leftValue": "={{ $json.companyWebsite }}",
+              "rightValue": ""
+            }
+          ]
+        }
+      },
+      "typeVersion": 2.2
+    },
+    {
+      "id": "verify-homepage",
+      "name": "Verify Homepage Accessible",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [4300, 300],
+      "parameters": {
+        "url": "={{ $json.companyWebsite.startsWith('http') ? $json.companyWebsite : 'https://' + $json.companyWebsite }}",
+        "method": "HEAD",
+        "options": {
+          "timeout": 10000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": true,
+              "maxRedirects": 3
+            }
+          }
+        }
+      },
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "notes": "Quick check if homepage is accessible"
+    },
+    {
+      "id": "set-homepage-status",
+      "name": "Set Homepage Status",
+      "type": "n8n-nodes-base.code",
+      "position": [4540, 300],
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst previousData = $('Check Homepage Exists').item.json;\n\n// Check if we got a successful response (status code in headers)\nconst homepageExists = response.statusCode ? \n  (response.statusCode >= 200 && response.statusCode < 400) : true;\n\nreturn [{\n  json: {\n    ...previousData,\n    homepageExists: homepageExists,\n    homepageVerified: true\n  }\n}];"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "scrape-homepage",
+      "name": "Scrape Homepage Content",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [4780, 300],
+      "parameters": {
+        "url": "={{ $json.companyWebsite.startsWith('http') ? $json.companyWebsite : 'https://' + $json.companyWebsite }}",
+        "method": "GET",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "extract-homepage-content",
+      "name": "Extract Homepage Key Info",
+      "type": "n8n-nodes-base.code",
+      "position": [5020, 300],
+      "parameters": {
+        "jsCode": "const html = $input.first().json.data || '';\nconst previousData = $('Set Homepage Status').item.json;\n\n// Simple HTML text extraction\nlet textContent = html\n  // Remove scripts and styles\n  .replace(/<script[^>]*>[\\s\\S]*?<\\/script>/gi, '')\n  .replace(/<style[^>]*>[\\s\\S]*?<\\/style>/gi, '')\n  // Remove HTML tags\n  .replace(/<[^>]+>/g, ' ')\n  // Clean up whitespace\n  .replace(/\\s+/g, ' ')\n  .trim();\n\n// Limit content length\ntextContent = textContent.substring(0, 4000);\n\nreturn [{\n  json: {\n    ...previousData,\n    homepageContent: textContent\n  }\n}];"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "ai-summarize-homepage",
+      "name": "AI Summarize Homepage",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "position": [5260, 300],
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Analyze this company homepage content and extract key business information:\n\n{{ $json.homepageContent }}\n\nProvide a structured summary including:\n1. Main products/services offered\n2. Target audience\n3. Key value propositions\n4. Notable features or differentiators\n5. Any pain points they might address\n\nKeep response under 400 words, focus on information useful for B2B sales outreach."
+            }
+          ]
+        },
+        "options": {
+          "maxTokens": 500
+        }
+      },
+      "typeVersion": 1.8,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "merge-homepage-data",
+      "name": "Merge Homepage Data",
+      "type": "n8n-nodes-base.merge",
+      "position": [5500, 400],
+      "parameters": {
+        "mode": "combine",
+        "mergeByFields": {
+          "values": [
+            {
+              "field1": "id",
+              "field2": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "typeVersion": 3.1
+    },
+    {
+      "id": "prepare-onepage-data",
+      "name": "Prepare OnePage Landing Page Data",
+      "type": "n8n-nodes-base.code",
+      "position": [5740, 400],
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\n// Prepare personalized landing page content\nconst landingPageContent = {\n  headline: `Exclusive Solution for ${data.company}`,\n  subheadline: `Personalized for ${data.fullName}, ${data.jobTitle}`,\n  \n  valueProposition: data.valueProposition,\n  \n  personalization: {\n    companyName: data.company,\n    industry: data.industry,\n    recipientName: data.fullName,\n    recipientTitle: data.jobTitle\n  },\n  \n  // Based on research\n  painPoints: data.perplexityResearch ? \n    'Based on our research, we understand the challenges in ' + data.industry : \n    'We understand the unique challenges businesses face today',\n  \n  callToAction: `Schedule a 15-minute call with ${data.senderName}`,\n  calendarLink: data.calendarLink,\n  \n  senderInfo: {\n    name: data.senderName,\n    company: data.senderCompany\n  }\n};\n\nreturn [{\n  json: {\n    ...data,\n    landingPageContent: JSON.stringify(landingPageContent)\n  }\n}];"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "onepage-create-landing",
+      "name": "Create OnePage Landing Page",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [5980, 400],
+      "parameters": {
+        "url": "https://api.onepage.io/v1/pages",
+        "method": "POST",
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"name\": \"Landing - {{ $json.fullName }} - {{ $json.company }}\",\n  \"template\": \"business\",\n  \"content\": {\n    \"headline\": \"Exclusive Solution for {{ $json.company }}\",\n    \"subheadline\": \"Personalized for {{ $json.fullName }}\",\n    \"body\": \"{{ $json.valueProposition }}\",\n    \"cta_text\": \"Schedule a Call\",\n    \"cta_url\": \"{{ $json.calendarLink }}\"\n  },\n  \"publish\": true\n}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_ONEPAGE_API_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
+      },
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "notes": "OnePage.io API - Create personalized landing page"
+    },
+    {
+      "id": "extract-onepage-url",
+      "name": "Extract OnePage URL",
+      "type": "n8n-nodes-base.code",
+      "position": [6220, 400],
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst previousData = $('Prepare OnePage Landing Page Data').item.json;\n\n// Extract the published URL from OnePage response\nconst onePageUrl = response.url || response.published_url || \n  response.data?.url || `https://onepage.io/p/${response.id || 'generated'}`;\n\nreturn [{\n  json: {\n    ...previousData,\n    onePageUrl: onePageUrl\n  }\n}];"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "ai-generate-email",
+      "name": "AI Generate Hyper-Personalized Email",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "position": [6460, 400],
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o",
+          "cachedResultName": "gpt-4o"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Create a hyper-personalized cold email for B2B outreach.\n\n**RECIPIENT INFORMATION:**\nName: {{ $json.fullName }}\nJob Title: {{ $json.jobTitle }}\nCompany: {{ $json.company }}\nIndustry: {{ $json.industry }}\nLocation: {{ $json.city }}, {{ $json.country }}\n\n**LINKEDIN INSIGHTS:**\n{{ $json.linkedinSummary }}\n{{ $json.linkedinPosts }}\n\n**BUSINESS RESEARCH (Perplexity):**\n{{ $json.perplexityResearch }}\n\n**GOOGLE SEARCH RESULTS:**\n{{ $json.googleSearchResults }}\n\n**COMPANY HOMEPAGE SUMMARY:**\n{{ $json.homepageContent ? $json.homepageContent.substring(0, 1000) : 'Not available' }}\n\n**SENDER INFORMATION:**\nName: {{ $json.senderName }}\nCompany: {{ $json.senderCompany }}\nValue Proposition: {{ $json.valueProposition }}\n\n**PERSONALIZED LANDING PAGE:**\n{{ $json.onePageUrl }}\n\n**INSTRUCTIONS:**\n1. Write a compelling, personalized email (150-200 words max)\n2. Reference specific details from their LinkedIn, company, or recent news\n3. Connect their potential pain points to the value proposition\n4. Include the personalized landing page link naturally\n5. End with a soft CTA to schedule a brief call\n6. Tone: Professional, friendly, not salesy\n7. Subject line: Catchy, personalized, under 50 characters\n\n**OUTPUT FORMAT:**\nSubject: [Your subject line]\n\n[Email body]\n\n[Signature with sender name and company]"
+            }
+          ]
+        },
+        "options": {
+          "maxTokens": 800,
+          "temperature": 0.7
+        }
+      },
+      "typeVersion": 1.8
+    },
+    {
+      "id": "parse-email-content",
+      "name": "Parse Email Content",
+      "type": "n8n-nodes-base.code",
+      "position": [6700, 400],
+      "parameters": {
+        "jsCode": "const aiResponse = $input.first().json;\nconst previousData = $('Extract OnePage URL').item.json;\n\nconst emailContent = aiResponse.message?.content || aiResponse.content || '';\n\n// Parse subject and body\nlet subject = '';\nlet body = emailContent;\n\nconst subjectMatch = emailContent.match(/Subject:\\s*(.+?)(?:\\n|$)/i);\nif (subjectMatch) {\n  subject = subjectMatch[1].trim();\n  body = emailContent.replace(/Subject:\\s*.+?(?:\\n|$)/i, '').trim();\n}\n\n// Clean up the body\nbody = body.replace(/^\\n+/, '').trim();\n\nreturn [{\n  json: {\n    ...previousData,\n    emailSubject: subject || `Quick question for ${previousData.fullName}`,\n    emailBody: body,\n    emailDraft: emailContent\n  }\n}];"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "create-gmail-draft",
+      "name": "Create Gmail Draft",
+      "type": "n8n-nodes-base.gmail",
+      "position": [6940, 400],
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "subject": "={{ $json.emailSubject }}",
+        "message": "={{ $json.emailBody }}",
+        "toList": ["={{ $json.email }}"],
+        "options": {}
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "gmail-oauth",
+          "name": "Gmail Account"
+        }
+      },
+      "typeVersion": 2.1
+    },
+    {
+      "id": "update-sheet-enriched",
+      "name": "Update Sheet with Enriched Data",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [7180, 400],
+      "parameters": {
+        "operation": "update",
+        "columns": {
+          "value": {
+            "ID": "={{ $json.id }}",
+            "Status": "Enriched & Draft Created",
+            "LinkedIn Summary": "={{ $json.linkedinSummary }}",
+            "Perplexity Research": "={{ $json.perplexityResearch.substring(0, 1000) }}",
+            "Google Research": "={{ $json.googleSearchResults }}",
+            "Homepage Exists": "={{ $json.homepageExists ? 'Yes' : 'No' }}",
+            "Homepage Content": "={{ $json.homepageContent ? $json.homepageContent.substring(0, 500) : '' }}",
+            "OnePage URL": "={{ $json.onePageUrl }}",
+            "Email Draft Created": "true"
+          },
+          "schema": [
+            {"id": "ID", "type": "string", "displayName": "ID", "defaultMatch": true},
+            {"id": "Status", "type": "string", "displayName": "Status"},
+            {"id": "LinkedIn Summary", "type": "string", "displayName": "LinkedIn Summary"},
+            {"id": "Perplexity Research", "type": "string", "displayName": "Perplexity Research"},
+            {"id": "Google Research", "type": "string", "displayName": "Google Research"},
+            {"id": "Homepage Exists", "type": "string", "displayName": "Homepage Exists"},
+            {"id": "Homepage Content", "type": "string", "displayName": "Homepage Content"},
+            {"id": "OnePage URL", "type": "string", "displayName": "OnePage URL"},
+            {"id": "Email Draft Created", "type": "string", "displayName": "Email Draft Created"}
+          ],
+          "mappingMode": "defineBelow",
+          "matchingColumns": ["ID"]
+        },
+        "options": {},
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gid=0",
+          "cachedResultName": "Leads"
+        },
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "cachedResultName": "Lead Pipeline"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "google-sheets-oauth",
+          "name": "Google Sheets Account"
+        }
+      },
+      "typeVersion": 4.6
+    },
+    {
+      "id": "wait-rate-limit",
+      "name": "Wait (Rate Limiting)",
+      "type": "n8n-nodes-base.wait",
+      "position": [7420, 400],
+      "parameters": {
+        "amount": 2,
+        "unit": "seconds"
+      },
+      "typeVersion": 1.1,
+      "notes": "Prevent API rate limiting between leads"
+    },
+    {
+      "id": "back-to-loop",
+      "name": "Back to Loop",
+      "type": "n8n-nodes-base.noOp",
+      "position": [7660, 400],
+      "parameters": {},
+      "typeVersion": 1
+    },
+    {
+      "id": "no-linkedin-fallback",
+      "name": "No LinkedIn - Skip Enrichment",
+      "type": "n8n-nodes-base.set",
+      "position": [1900, 500],
+      "parameters": {
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "skip-linkedin",
+              "name": "linkedinSummary",
+              "type": "string",
+              "value": "No LinkedIn profile available"
+            },
+            {
+              "id": "skip-posts",
+              "name": "linkedinPosts",
+              "type": "string",
+              "value": ""
+            }
+          ]
+        }
+      },
+      "typeVersion": 3.4
+    },
+    {
+      "id": "no-homepage-fallback",
+      "name": "No Homepage - Continue",
+      "type": "n8n-nodes-base.set",
+      "position": [4300, 500],
+      "parameters": {
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "no-homepage",
+              "name": "homepageExists",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "no-content",
+              "name": "homepageContent",
+              "type": "string",
+              "value": "No company website available"
+            }
+          ]
+        }
+      },
+      "typeVersion": 3.4
+    },
+    {
+      "id": "workflow-complete",
+      "name": "Workflow Complete",
+      "type": "n8n-nodes-base.noOp",
+      "position": [7900, 400],
+      "parameters": {},
+      "typeVersion": 1
+    }
+  ],
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "comprehensive-lead-pipeline-v1",
+  "connections": {
+    "Lead Search Parameters": {
+      "main": [
+        [
+          {
+            "node": "Prepare Search Parameters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Search Parameters": {
+      "main": [
+        [
+          {
+            "node": "Apollo People Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apollo People Search": {
+      "main": [
+        [
+          {
+            "node": "Extract People Array",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract People Array": {
+      "main": [
+        [
+          {
+            "node": "Save Initial Leads to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Initial Leads to Sheets": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Leads": {
+      "main": [
+        [
+          {
+            "node": "Workflow Complete",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check LinkedIn URL Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check LinkedIn URL Exists": {
+      "main": [
+        [
+          {
+            "node": "LinkedIn Profile Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No LinkedIn - Skip Enrichment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LinkedIn Profile Data": {
+      "main": [
+        [
+          {
+            "node": "Extract LinkedIn Handle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract LinkedIn Handle": {
+      "main": [
+        [
+          {
+            "node": "LinkedIn Recent Posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LinkedIn Recent Posts": {
+      "main": [
+        [
+          {
+            "node": "Extract Recent Posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Recent Posts": {
+      "main": [
+        [
+          {
+            "node": "Merge LinkedIn Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No LinkedIn - Skip Enrichment": {
+      "main": [
+        [
+          {
+            "node": "Merge LinkedIn Data",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge LinkedIn Data": {
+      "main": [
+        [
+          {
+            "node": "Perplexity AI Research",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Perplexity AI Research": {
+      "main": [
+        [
+          {
+            "node": "Extract Perplexity Research",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Perplexity Research": {
+      "main": [
+        [
+          {
+            "node": "Google Search via SerpAPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Search via SerpAPI": {
+      "main": [
+        [
+          {
+            "node": "Extract Google Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Google Results": {
+      "main": [
+        [
+          {
+            "node": "Check Homepage Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Homepage Exists": {
+      "main": [
+        [
+          {
+            "node": "Verify Homepage Accessible",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Homepage - Continue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Homepage Accessible": {
+      "main": [
+        [
+          {
+            "node": "Set Homepage Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Homepage Status": {
+      "main": [
+        [
+          {
+            "node": "Scrape Homepage Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scrape Homepage Content": {
+      "main": [
+        [
+          {
+            "node": "Extract Homepage Key Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Homepage Key Info": {
+      "main": [
+        [
+          {
+            "node": "AI Summarize Homepage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Summarize Homepage": {
+      "main": [
+        [
+          {
+            "node": "Merge Homepage Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No Homepage - Continue": {
+      "main": [
+        [
+          {
+            "node": "Merge Homepage Data",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Homepage Data": {
+      "main": [
+        [
+          {
+            "node": "Prepare OnePage Landing Page Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare OnePage Landing Page Data": {
+      "main": [
+        [
+          {
+            "node": "Create OnePage Landing Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create OnePage Landing Page": {
+      "main": [
+        [
+          {
+            "node": "Extract OnePage URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract OnePage URL": {
+      "main": [
+        [
+          {
+            "node": "AI Generate Hyper-Personalized Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Generate Hyper-Personalized Email": {
+      "main": [
+        [
+          {
+            "node": "Parse Email Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Email Content": {
+      "main": [
+        [
+          {
+            "node": "Create Gmail Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Gmail Draft": {
+      "main": [
+        [
+          {
+            "node": "Update Sheet with Enriched Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Sheet with Enriched Data": {
+      "main": [
+        [
+          {
+            "node": "Wait (Rate Limiting)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait (Rate Limiting)": {
+      "main": [
+        [
+          {
+            "node": "Back to Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Back to Loop": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
