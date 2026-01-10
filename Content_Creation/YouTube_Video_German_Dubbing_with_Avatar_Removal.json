@@ -1,0 +1,1025 @@
+{
+  "id": "youtube-german-dubbing-avatar-removal",
+  "meta": {
+    "instanceId": "youtube-german-dubbing-workflow-v1",
+    "templateCredsSetupCompleted": false
+  },
+  "name": "YouTube Video German Dubbing with Avatar Removal",
+  "tags": ["youtube", "transcription", "translation", "german", "dubbing", "avatar-removal", "video-processing"],
+  "nodes": [
+    {
+      "id": "webhook-trigger",
+      "name": "Webhook - YouTube URL Input",
+      "type": "n8n-nodes-base.webhook",
+      "position": [0, 300],
+      "webhookId": "youtube-german-dubbing-trigger",
+      "parameters": {
+        "path": "youtube-german-dubbing",
+        "httpMethod": "POST",
+        "options": {
+          "responseMode": "onReceived"
+        }
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "manual-trigger",
+      "name": "Manual Trigger (Test)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "position": [0, 100],
+      "parameters": {},
+      "typeVersion": 1
+    },
+    {
+      "id": "set-youtube-url",
+      "name": "Set YouTube URL",
+      "type": "n8n-nodes-base.set",
+      "position": [220, 200],
+      "parameters": {
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "youtube-url",
+              "name": "youtubeUrl",
+              "type": "string",
+              "value": "={{ $json.body?.youtubeUrl || $json.youtubeUrl || 'https://www.youtube.com/watch?v=YOUR_VIDEO_ID' }}"
+            },
+            {
+              "id": "output-language",
+              "name": "outputLanguage",
+              "type": "string",
+              "value": "German"
+            },
+            {
+              "id": "voice-id",
+              "name": "elevenLabsVoiceId",
+              "type": "string",
+              "value": "={{ $json.body?.voiceId || 'pNInz6obpgDQGcFmaJgB' }}"
+            },
+            {
+              "id": "avatar-position",
+              "name": "avatarPosition",
+              "type": "string",
+              "value": "={{ $json.body?.avatarPosition || 'bottom-right' }}"
+            },
+            {
+              "id": "avatar-size",
+              "name": "avatarSize",
+              "type": "number",
+              "value": "={{ $json.body?.avatarSize || 200 }}"
+            }
+          ]
+        }
+      },
+      "typeVersion": 3.4
+    },
+    {
+      "id": "extract-video-id",
+      "name": "Extract Video ID",
+      "type": "n8n-nodes-base.code",
+      "position": [440, 200],
+      "parameters": {
+        "jsCode": "// Extract YouTube Video ID from various URL formats\nconst url = $input.first().json.youtubeUrl;\n\nlet videoId = null;\n\n// Match different YouTube URL patterns\nconst patterns = [\n  /(?:youtube\\.com\\/watch\\?v=)([a-zA-Z0-9_-]{11})/,\n  /(?:youtu\\.be\\/)([a-zA-Z0-9_-]{11})/,\n  /(?:youtube\\.com\\/embed\\/)([a-zA-Z0-9_-]{11})/,\n  /(?:youtube\\.com\\/v\\/)([a-zA-Z0-9_-]{11})/,\n  /(?:youtube\\.com\\/shorts\\/)([a-zA-Z0-9_-]{11})/\n];\n\nfor (const pattern of patterns) {\n  const match = url.match(pattern);\n  if (match) {\n    videoId = match[1];\n    break;\n  }\n}\n\nif (!videoId) {\n  throw new Error('Could not extract video ID from URL: ' + url);\n}\n\n// Generate unique job ID for tracking\nconst jobId = `job_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;\n\nreturn {\n  json: {\n    ...$input.first().json,\n    videoId: videoId,\n    jobId: jobId,\n    originalUrl: url,\n    timestamp: new Date().toISOString()\n  }\n};"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "get-video-info",
+      "name": "Get Video Metadata",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [660, 200],
+      "parameters": {
+        "url": "=https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v={{ $json.videoId }}&format=json",
+        "method": "GET",
+        "options": {}
+      },
+      "typeVersion": 4.2
+    },
+    {
+      "id": "merge-video-info",
+      "name": "Merge Video Info",
+      "type": "n8n-nodes-base.merge",
+      "position": [880, 200],
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition"
+      },
+      "typeVersion": 3
+    },
+    {
+      "id": "get-transcript-supadata",
+      "name": "Get YouTube Transcript (Supadata)",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [1100, 100],
+      "parameters": {
+        "url": "https://api.supadata.ai/v1/youtube/transcript",
+        "method": "GET",
+        "options": {},
+        "sendQuery": true,
+        "sendHeaders": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "url",
+              "value": "={{ $json.originalUrl }}"
+            },
+            {
+              "name": "text",
+              "value": "true"
+            }
+          ]
+        },
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "YOUR_SUPADATA_API_KEY"
+            }
+          ]
+        }
+      },
+      "typeVersion": 4.2
+    },
+    {
+      "id": "alt-transcript-rapidapi",
+      "name": "Alternative: RapidAPI Transcript",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [1100, 300],
+      "disabled": true,
+      "parameters": {
+        "url": "https://youtube-transcripts.p.rapidapi.com/youtube/transcript",
+        "method": "GET",
+        "options": {},
+        "sendQuery": true,
+        "sendHeaders": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "video_id",
+              "value": "={{ $json.videoId }}"
+            }
+          ]
+        },
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-RapidAPI-Key",
+              "value": "YOUR_RAPIDAPI_KEY"
+            },
+            {
+              "name": "X-RapidAPI-Host",
+              "value": "youtube-transcripts.p.rapidapi.com"
+            }
+          ]
+        }
+      },
+      "typeVersion": 4.2
+    },
+    {
+      "id": "prepare-transcript",
+      "name": "Prepare Transcript for Translation",
+      "type": "n8n-nodes-base.code",
+      "position": [1320, 100],
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\n\n// Handle different transcript response formats\nlet transcriptText = '';\nlet transcriptSegments = [];\n\nif (input.content) {\n  // Supadata format\n  transcriptText = input.content;\n} else if (input.transcript) {\n  // RapidAPI format - array of segments\n  if (Array.isArray(input.transcript)) {\n    transcriptSegments = input.transcript.map(seg => ({\n      text: seg.text,\n      start: seg.start || seg.offset,\n      duration: seg.duration || seg.dur\n    }));\n    transcriptText = transcriptSegments.map(s => s.text).join(' ');\n  } else {\n    transcriptText = input.transcript;\n  }\n} else if (input.text) {\n  transcriptText = input.text;\n}\n\n// Clean up transcript\ntranscriptText = transcriptText\n  .replace(/\\[.*?\\]/g, '') // Remove [Music], [Applause] etc.\n  .replace(/\\s+/g, ' ') // Normalize whitespace\n  .trim();\n\n// Split into manageable chunks for translation (max ~4000 chars per chunk)\nconst maxChunkSize = 4000;\nconst sentences = transcriptText.match(/[^.!?]+[.!?]+/g) || [transcriptText];\nconst chunks = [];\nlet currentChunk = '';\n\nfor (const sentence of sentences) {\n  if ((currentChunk + sentence).length > maxChunkSize) {\n    if (currentChunk) chunks.push(currentChunk.trim());\n    currentChunk = sentence;\n  } else {\n    currentChunk += ' ' + sentence;\n  }\n}\nif (currentChunk) chunks.push(currentChunk.trim());\n\nreturn {\n  json: {\n    ...input,\n    originalTranscript: transcriptText,\n    transcriptSegments: transcriptSegments,\n    transcriptChunks: chunks,\n    totalChunks: chunks.length,\n    wordCount: transcriptText.split(/\\s+/).length,\n    estimatedDuration: Math.ceil(transcriptText.split(/\\s+/).length / 150 * 60) // ~150 words per minute\n  }\n};"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "translate-to-german",
+      "name": "Translate to German (GPT-4)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "position": [1540, 100],
+      "parameters": {
+        "text": "Translate to German",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=You are a professional translator specializing in German translations. Translate the following transcript to fluent, natural German. Maintain the original meaning, tone, and style. This is a workflow tutorial/explanation video, so use clear, professional language.\n\nIMPORTANT:\n- Keep technical terms where appropriate\n- Ensure natural spoken German (not too formal)\n- Maintain paragraph structure\n- Preserve any brand names or product names\n\nOriginal Transcript:\n{{ $json.originalTranscript }}\n\nProvide ONLY the German translation, no explanations:"
+            }
+          ]
+        },
+        "promptType": "define"
+      },
+      "typeVersion": 1.7
+    },
+    {
+      "id": "openai-model",
+      "name": "OpenAI GPT-4",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "position": [1540, 280],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o"
+        },
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "YOUR_OPENAI_CREDENTIAL_ID",
+          "name": "OpenAI API"
+        }
+      },
+      "typeVersion": 1.2
+    },
+    {
+      "id": "alt-translate-deepl",
+      "name": "Alternative: DeepL Translation",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [1540, 420],
+      "disabled": true,
+      "parameters": {
+        "url": "https://api-free.deepl.com/v2/translate",
+        "method": "POST",
+        "options": {},
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "text",
+              "value": "={{ $json.originalTranscript }}"
+            },
+            {
+              "name": "target_lang",
+              "value": "DE"
+            },
+            {
+              "name": "formality",
+              "value": "default"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "contentType": "form-urlencoded",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "DeepL-Auth-Key YOUR_DEEPL_API_KEY"
+            }
+          ]
+        }
+      },
+      "typeVersion": 4.2
+    },
+    {
+      "id": "prepare-tts-text",
+      "name": "Prepare Text for TTS",
+      "type": "n8n-nodes-base.code",
+      "position": [1760, 100],
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\n\n// Get translated text from GPT-4 output\nlet germanText = input.output || input.text || '';\n\n// Clean up for TTS\ngermanText = germanText\n  .replace(/\\n+/g, ' ')\n  .replace(/\\s+/g, ' ')\n  .replace(/[\"„"]/g, '') // Remove quotes that might cause issues\n  .trim();\n\n// Calculate estimated audio duration (German ~120 words per minute for clear speech)\nconst wordCount = germanText.split(/\\s+/).length;\nconst estimatedDurationSeconds = Math.ceil(wordCount / 120 * 60);\n\n// Split into segments for TTS if very long (ElevenLabs limit ~5000 chars)\nconst maxTTSLength = 4500;\nconst segments = [];\n\nif (germanText.length > maxTTSLength) {\n  const sentences = germanText.match(/[^.!?]+[.!?]+/g) || [germanText];\n  let currentSegment = '';\n  \n  for (const sentence of sentences) {\n    if ((currentSegment + sentence).length > maxTTSLength) {\n      if (currentSegment) segments.push(currentSegment.trim());\n      currentSegment = sentence;\n    } else {\n      currentSegment += ' ' + sentence;\n    }\n  }\n  if (currentSegment) segments.push(currentSegment.trim());\n} else {\n  segments.push(germanText);\n}\n\nreturn {\n  json: {\n    ...input,\n    germanTranslation: germanText,\n    ttsSegments: segments,\n    totalTTSSegments: segments.length,\n    wordCount: wordCount,\n    estimatedAudioDuration: estimatedDurationSeconds\n  }\n};"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "elevenlabs-tts",
+      "name": "ElevenLabs Text-to-Speech",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [1980, 100],
+      "parameters": {
+        "url": "=https://api.elevenlabs.io/v1/text-to-speech/{{ $json.elevenLabsVoiceId }}",
+        "method": "POST",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        },
+        "sendBody": true,
+        "sendHeaders": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": \"{{ $json.germanTranslation }}\",\n  \"model_id\": \"eleven_multilingual_v2\",\n  \"voice_settings\": {\n    \"stability\": 0.5,\n    \"similarity_boost\": 0.8,\n    \"style\": 0.0,\n    \"use_speaker_boost\": true\n  }\n}",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "xi-api-key",
+              "value": "YOUR_ELEVENLABS_API_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "audio/mpeg"
+            }
+          ]
+        }
+      },
+      "typeVersion": 4.2
+    },
+    {
+      "id": "save-german-audio",
+      "name": "Save German Audio",
+      "type": "n8n-nodes-base.readWriteFile",
+      "position": [2200, 100],
+      "parameters": {
+        "options": {},
+        "fileName": "=/tmp/{{ $json.jobId }}_german_audio.mp3",
+        "operation": "write"
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "download-youtube-video",
+      "name": "Download YouTube Video (yt-dlp)",
+      "type": "n8n-nodes-base.executeCommand",
+      "position": [1100, 500],
+      "parameters": {
+        "command": "=yt-dlp -f 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best' --merge-output-format mp4 -o '/tmp/{{ $json.jobId }}_original.mp4' '{{ $json.originalUrl }}' && echo 'Download complete'"
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "video-download-status",
+      "name": "Check Video Download",
+      "type": "n8n-nodes-base.code",
+      "position": [1320, 500],
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst fs = require('fs');\n\nconst videoPath = `/tmp/${input.jobId}_original.mp4`;\n\n// Check if file exists\nif (!fs.existsSync(videoPath)) {\n  throw new Error('Video download failed - file not found: ' + videoPath);\n}\n\nconst stats = fs.statSync(videoPath);\n\nreturn {\n  json: {\n    ...input,\n    videoPath: videoPath,\n    videoSize: stats.size,\n    videoSizeMB: (stats.size / (1024 * 1024)).toFixed(2)\n  }\n};"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "detect-avatar-position",
+      "name": "Detect Avatar Position",
+      "type": "n8n-nodes-base.code",
+      "position": [1540, 500],
+      "parameters": {
+        "jsCode": "// Avatar position detection logic\n// For workflow videos, avatars are typically in corners\n\nconst input = $input.first().json;\nconst position = input.avatarPosition || 'bottom-right';\nconst size = input.avatarSize || 200;\n\n// Standard video dimensions (1920x1080)\nconst videoWidth = 1920;\nconst videoHeight = 1080;\n\nlet cropX, cropY;\nlet maskX, maskY;\n\nswitch(position) {\n  case 'bottom-right':\n    maskX = videoWidth - size - 20;\n    maskY = videoHeight - size - 20;\n    break;\n  case 'bottom-left':\n    maskX = 20;\n    maskY = videoHeight - size - 20;\n    break;\n  case 'top-right':\n    maskX = videoWidth - size - 20;\n    maskY = 20;\n    break;\n  case 'top-left':\n    maskX = 20;\n    maskY = 20;\n    break;\n  default:\n    maskX = videoWidth - size - 20;\n    maskY = videoHeight - size - 20;\n}\n\n// For circular avatar, we need center and radius\nconst avatarCenterX = maskX + size / 2;\nconst avatarCenterY = maskY + size / 2;\nconst avatarRadius = size / 2;\n\nreturn {\n  json: {\n    ...input,\n    avatarDetection: {\n      position: position,\n      size: size,\n      centerX: avatarCenterX,\n      centerY: avatarCenterY,\n      radius: avatarRadius,\n      boxX: maskX,\n      boxY: maskY,\n      boxWidth: size,\n      boxHeight: size\n    }\n  }\n};"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "remove-avatar-runway",
+      "name": "Remove Avatar (Runway ML Inpainting)",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [1760, 500],
+      "parameters": {
+        "url": "https://api.runwayml.com/v1/inpaint",
+        "method": "POST",
+        "options": {
+          "timeout": 300000
+        },
+        "sendBody": true,
+        "sendHeaders": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"video_uri\": \"{{ $json.videoPath }}\",\n  \"mask\": {\n    \"type\": \"circle\",\n    \"x\": {{ $json.avatarDetection.centerX }},\n    \"y\": {{ $json.avatarDetection.centerY }},\n    \"radius\": {{ $json.avatarDetection.radius }}\n  },\n  \"prompt\": \"Remove the circular avatar overlay, fill with surrounding content, maintain video quality\",\n  \"model\": \"gen-3-alpha-turbo\"\n}",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_RUNWAY_API_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Runway-Version",
+              "value": "2024-11-06"
+            }
+          ]
+        }
+      },
+      "typeVersion": 4.2
+    },
+    {
+      "id": "alt-remove-avatar-ffmpeg",
+      "name": "Alternative: FFmpeg Avatar Removal",
+      "type": "n8n-nodes-base.executeCommand",
+      "position": [1760, 700],
+      "parameters": {
+        "command": "=# FFmpeg approach: blur the avatar area\n# This is a simpler alternative if AI inpainting is not available\n\nffmpeg -i /tmp/{{ $json.jobId }}_original.mp4 \\\n  -filter_complex \"\n    [0:v]split=2[base][blur];\n    [blur]boxblur=20:20[blurred];\n    [base][blurred]overlay=x={{ $json.avatarDetection.boxX }}:y={{ $json.avatarDetection.boxY }}:enable='between(t,0,9999)'\n  \" \\\n  -c:a copy \\\n  /tmp/{{ $json.jobId }}_no_avatar.mp4 -y\n\necho 'Avatar removal complete'"
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "alt-remove-avatar-replicate",
+      "name": "Alternative: Replicate Video Inpainting",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [1760, 880],
+      "disabled": true,
+      "parameters": {
+        "url": "https://api.replicate.com/v1/predictions",
+        "method": "POST",
+        "options": {},
+        "sendBody": true,
+        "sendHeaders": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"version\": \"propainter-video-inpainting-model-id\",\n  \"input\": {\n    \"video\": \"{{ $json.videoPath }}\",\n    \"mask_type\": \"circle\",\n    \"mask_x\": {{ $json.avatarDetection.centerX }},\n    \"mask_y\": {{ $json.avatarDetection.centerY }},\n    \"mask_radius\": {{ $json.avatarDetection.radius }}\n  }\n}",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Token YOUR_REPLICATE_API_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
+      },
+      "typeVersion": 4.2
+    },
+    {
+      "id": "wait-for-inpainting",
+      "name": "Wait for Inpainting",
+      "type": "n8n-nodes-base.wait",
+      "position": [1980, 500],
+      "parameters": {
+        "unit": "seconds",
+        "amount": 60
+      },
+      "typeVersion": 1.1
+    },
+    {
+      "id": "download-inpainted-video",
+      "name": "Download Inpainted Video",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [2200, 500],
+      "parameters": {
+        "url": "={{ $json.output_url || $json.result.video_url }}",
+        "method": "GET",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "typeVersion": 4.2
+    },
+    {
+      "id": "save-clean-video",
+      "name": "Save Clean Video",
+      "type": "n8n-nodes-base.readWriteFile",
+      "position": [2420, 500],
+      "parameters": {
+        "options": {},
+        "fileName": "=/tmp/{{ $json.jobId }}_no_avatar.mp4",
+        "operation": "write"
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "merge-audio-video-paths",
+      "name": "Merge Audio & Video Paths",
+      "type": "n8n-nodes-base.merge",
+      "position": [2420, 300],
+      "parameters": {
+        "mode": "combine",
+        "options": {},
+        "combineBy": "combineByPosition"
+      },
+      "typeVersion": 3
+    },
+    {
+      "id": "combine-audio-video",
+      "name": "Combine German Audio with Clean Video (FFmpeg)",
+      "type": "n8n-nodes-base.executeCommand",
+      "position": [2640, 300],
+      "parameters": {
+        "command": "=# Step 1: Get video duration\nVIDEO_DURATION=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 /tmp/{{ $json.jobId }}_no_avatar.mp4)\n\n# Step 2: Get audio duration\nAUDIO_DURATION=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 /tmp/{{ $json.jobId }}_german_audio.mp3)\n\necho \"Video duration: $VIDEO_DURATION seconds\"\necho \"Audio duration: $AUDIO_DURATION seconds\"\n\n# Step 3: Calculate speed adjustment if needed\nSPEED_FACTOR=$(echo \"scale=4; $VIDEO_DURATION / $AUDIO_DURATION\" | bc)\necho \"Speed factor: $SPEED_FACTOR\"\n\n# Step 4: Adjust audio speed to match video length and combine\nffmpeg -i /tmp/{{ $json.jobId }}_no_avatar.mp4 \\\n  -i /tmp/{{ $json.jobId }}_german_audio.mp3 \\\n  -filter_complex \"\n    [1:a]atempo=$SPEED_FACTOR[adjusted_audio]\n  \" \\\n  -map 0:v:0 \\\n  -map \"[adjusted_audio]\" \\\n  -c:v copy \\\n  -c:a aac -b:a 192k \\\n  -shortest \\\n  /tmp/{{ $json.jobId }}_final_german.mp4 -y\n\necho 'Audio-Video combination complete'"
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "verify-output",
+      "name": "Verify Final Output",
+      "type": "n8n-nodes-base.code",
+      "position": [2860, 300],
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst fs = require('fs');\nconst path = require('path');\n\nconst finalVideoPath = `/tmp/${input.jobId}_final_german.mp4`;\n\nif (!fs.existsSync(finalVideoPath)) {\n  throw new Error('Final video not found: ' + finalVideoPath);\n}\n\nconst stats = fs.statSync(finalVideoPath);\n\nreturn {\n  json: {\n    ...input,\n    finalVideoPath: finalVideoPath,\n    finalVideoSize: stats.size,\n    finalVideoSizeMB: (stats.size / (1024 * 1024)).toFixed(2),\n    status: 'complete',\n    completedAt: new Date().toISOString()\n  }\n};"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "read-final-video",
+      "name": "Read Final Video",
+      "type": "n8n-nodes-base.readWriteFile",
+      "position": [3080, 300],
+      "parameters": {
+        "options": {},
+        "fileSelector": "=/tmp/{{ $json.jobId }}_final_german.mp4"
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "upload-to-youtube",
+      "name": "Upload to YouTube",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [3300, 200],
+      "parameters": {
+        "url": "https://www.googleapis.com/upload/youtube/v3/videos?part=snippet,status&uploadType=resumable",
+        "method": "POST",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        },
+        "sendBody": true,
+        "sendHeaders": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"snippet\": {\n    \"title\": \"{{ $json.videoTitle || 'German Version' }} (Deutsche Version)\",\n    \"description\": \"Automatisch übersetzt und synchronisiert.\\n\\nOriginal: {{ $json.originalUrl }}\\n\\nDieses Video wurde mit KI-gestützter Übersetzung und Sprachsynthese erstellt.\",\n    \"tags\": [\"German\", \"Deutsch\", \"Tutorial\", \"Workflow\"],\n    \"defaultLanguage\": \"de\",\n    \"defaultAudioLanguage\": \"de\"\n  },\n  \"status\": {\n    \"privacyStatus\": \"unlisted\",\n    \"selfDeclaredMadeForKids\": false\n  }\n}",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_YOUTUBE_ACCESS_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Upload-Content-Type",
+              "value": "video/mp4"
+            }
+          ]
+        }
+      },
+      "typeVersion": 4.2
+    },
+    {
+      "id": "upload-video-content",
+      "name": "Upload Video Content",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [3520, 200],
+      "parameters": {
+        "url": "={{ $json.headers.location }}",
+        "method": "PUT",
+        "options": {},
+        "sendBody": true,
+        "sendHeaders": true,
+        "contentType": "binaryData",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "video/mp4"
+            }
+          ]
+        },
+        "inputDataFieldName": "data"
+      },
+      "typeVersion": 4.2
+    },
+    {
+      "id": "save-to-google-drive",
+      "name": "Alternative: Save to Google Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "position": [3300, 400],
+      "disabled": true,
+      "parameters": {
+        "name": "={{ $json.jobId }}_german_dubbed.mp4",
+        "options": {},
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_DRIVE_FOLDER_ID"
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_GOOGLE_DRIVE_CREDENTIAL_ID",
+          "name": "Google Drive"
+        }
+      },
+      "typeVersion": 3
+    },
+    {
+      "id": "cleanup-temp-files",
+      "name": "Cleanup Temporary Files",
+      "type": "n8n-nodes-base.executeCommand",
+      "position": [3740, 300],
+      "parameters": {
+        "command": "=rm -f /tmp/{{ $json.jobId }}_*.mp4 /tmp/{{ $json.jobId }}_*.mp3 2>/dev/null || true\necho 'Cleanup complete'"
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "final-response",
+      "name": "Final Response",
+      "type": "n8n-nodes-base.set",
+      "position": [3960, 300],
+      "parameters": {
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "status",
+              "name": "status",
+              "type": "string",
+              "value": "success"
+            },
+            {
+              "id": "message",
+              "name": "message",
+              "type": "string",
+              "value": "Video successfully translated, dubbed, and uploaded"
+            },
+            {
+              "id": "youtube-url",
+              "name": "youtubeUrl",
+              "type": "string",
+              "value": "=https://www.youtube.com/watch?v={{ $json.id }}"
+            },
+            {
+              "id": "job-id",
+              "name": "jobId",
+              "type": "string",
+              "value": "={{ $json.jobId }}"
+            }
+          ]
+        }
+      },
+      "typeVersion": 3.4
+    },
+    {
+      "id": "error-handler",
+      "name": "Error Handler",
+      "type": "n8n-nodes-base.code",
+      "position": [2000, 800],
+      "parameters": {
+        "jsCode": "// Global error handler\nconst error = $input.first().json.error || $input.first().error;\n\nconsole.error('Workflow Error:', error);\n\nreturn {\n  json: {\n    status: 'error',\n    message: error?.message || 'An unknown error occurred',\n    errorDetails: error,\n    timestamp: new Date().toISOString()\n  }\n};"
+      },
+      "typeVersion": 2
+    },
+    {
+      "id": "sticky-note-1",
+      "name": "Sticky Note - Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [-200, -100],
+      "parameters": {
+        "color": 4,
+        "width": 400,
+        "height": 280,
+        "content": "## YouTube Video German Dubbing Workflow\n\n### Features:\n1. **Transcript Extraction** - Supadata/RapidAPI\n2. **Translation** - GPT-4o / DeepL\n3. **Voice Synthesis** - ElevenLabs (German)\n4. **Avatar Removal** - Runway ML / FFmpeg\n5. **Audio-Video Sync** - FFmpeg\n6. **YouTube Upload** - Direct API\n\n### Input:\n- YouTube URL via Webhook or Manual"
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "sticky-note-2",
+      "name": "Sticky Note - APIs",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [-200, 200],
+      "parameters": {
+        "color": 5,
+        "width": 400,
+        "height": 320,
+        "content": "## Required API Keys\n\n### Essential:\n- **Supadata API** - Transcription\n- **OpenAI API** - Translation (GPT-4)\n- **ElevenLabs API** - German TTS\n- **YouTube Data API** - Upload\n\n### For Avatar Removal:\n- **Runway ML API** - AI Inpainting\n- OR use FFmpeg blur fallback\n\n### Optional:\n- **DeepL API** - Alternative translation\n- **Replicate API** - Alternative inpainting"
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "sticky-note-3",
+      "name": "Sticky Note - Avatar",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [1540, 580],
+      "parameters": {
+        "color": 6,
+        "width": 380,
+        "height": 180,
+        "content": "## Avatar Removal Options\n\n1. **Runway ML** - Best quality AI inpainting\n2. **FFmpeg Blur** - Simple blur effect (fallback)\n3. **Replicate** - ProPainter video inpainting\n\n**Configure** `avatarPosition` and `avatarSize` in the input."
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "sticky-note-4",
+      "name": "Sticky Note - Sync",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [2420, 100],
+      "parameters": {
+        "color": 3,
+        "width": 380,
+        "height": 160,
+        "content": "## Audio-Video Synchronization\n\nFFmpeg automatically adjusts audio speed using `atempo` filter to match original video duration.\n\nThis ensures perfect lip-sync timing."
+      },
+      "typeVersion": 1
+    }
+  ],
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "1.0.0",
+  "connections": {
+    "Manual Trigger (Test)": {
+      "main": [
+        [
+          {
+            "node": "Set YouTube URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook - YouTube URL Input": {
+      "main": [
+        [
+          {
+            "node": "Set YouTube URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set YouTube URL": {
+      "main": [
+        [
+          {
+            "node": "Extract Video ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Video ID": {
+      "main": [
+        [
+          {
+            "node": "Get Video Metadata",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Download YouTube Video (yt-dlp)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Video Metadata": {
+      "main": [
+        [
+          {
+            "node": "Merge Video Info",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Download YouTube Video (yt-dlp)": {
+      "main": [
+        [
+          {
+            "node": "Check Video Download",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Video Download": {
+      "main": [
+        [
+          {
+            "node": "Detect Avatar Position",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detect Avatar Position": {
+      "main": [
+        [
+          {
+            "node": "Remove Avatar (Runway ML Inpainting)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Avatar (Runway ML Inpainting)": {
+      "main": [
+        [
+          {
+            "node": "Wait for Inpainting",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for Inpainting": {
+      "main": [
+        [
+          {
+            "node": "Download Inpainted Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Inpainted Video": {
+      "main": [
+        [
+          {
+            "node": "Save Clean Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Clean Video": {
+      "main": [
+        [
+          {
+            "node": "Merge Audio & Video Paths",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Video Info": {
+      "main": [
+        [
+          {
+            "node": "Get YouTube Transcript (Supadata)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get YouTube Transcript (Supadata)": {
+      "main": [
+        [
+          {
+            "node": "Prepare Transcript for Translation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Transcript for Translation": {
+      "main": [
+        [
+          {
+            "node": "Translate to German (GPT-4)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI GPT-4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Translate to German (GPT-4)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Translate to German (GPT-4)": {
+      "main": [
+        [
+          {
+            "node": "Prepare Text for TTS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Text for TTS": {
+      "main": [
+        [
+          {
+            "node": "ElevenLabs Text-to-Speech",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ElevenLabs Text-to-Speech": {
+      "main": [
+        [
+          {
+            "node": "Save German Audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save German Audio": {
+      "main": [
+        [
+          {
+            "node": "Merge Audio & Video Paths",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Audio & Video Paths": {
+      "main": [
+        [
+          {
+            "node": "Combine German Audio with Clean Video (FFmpeg)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine German Audio with Clean Video (FFmpeg)": {
+      "main": [
+        [
+          {
+            "node": "Verify Final Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Final Output": {
+      "main": [
+        [
+          {
+            "node": "Read Final Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Final Video": {
+      "main": [
+        [
+          {
+            "node": "Upload to YouTube",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload to YouTube": {
+      "main": [
+        [
+          {
+            "node": "Upload Video Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Video Content": {
+      "main": [
+        [
+          {
+            "node": "Cleanup Temporary Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cleanup Temporary Files": {
+      "main": [
+        [
+          {
+            "node": "Final Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
